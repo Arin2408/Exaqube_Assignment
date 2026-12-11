@@ -30,15 +30,16 @@ export function Report() {
   const open = useStore((s) => s.reportOpen);
   const [r, setR] = useState<RunReport | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // No REST polling: refresh when the /live socket brings news (a new score sample, every
+  // 5 sim-minutes, or the run finishing).
+  const samples = useStore((s) => s.history.length);
+  const done = useStore((s) => !!s.kpis?.complete);
   useEffect(() => {
     if (!open) return;
     let live = true;
-    const load = () => fetchReport().then((x) => { if (live) { setR(x); setErr(null); } }).catch((e) => live && setErr(String(e)));
-    load();
-    const t = setInterval(() => { if (!r?.final) load(); }, 5000);
-    return () => { live = false; clearInterval(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, r?.final]);
+    fetchReport().then((x) => { if (live) { setR(x); setErr(null); } }).catch((e) => live && setErr(String(e)));
+    return () => { live = false; };
+  }, [open, samples, done]);
   if (!open) return null;
   const close = () => useStore.getState().setUi({ reportOpen: false });
   const b = r?.baseline ?? null;

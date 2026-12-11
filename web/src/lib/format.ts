@@ -1,0 +1,36 @@
+import type { Risk } from "../types/protocol";
+
+export function hhmm(simSeconds: number): string {
+  const s = Math.max(0, Math.floor(simSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** "12m", "-3m", "1h05" — sim minutes until a deadline. */
+export function countdown(seconds: number): string {
+  const neg = seconds < 0;
+  const m = Math.floor(Math.abs(seconds) / 60);
+  const txt = m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}m`;
+  return neg ? `-${txt}` : txt;
+}
+
+export const AT_RISK_S = 600;
+
+/** Risk from the backend ETA, re-evaluated against the moving clock. */
+export function riskOf(deadline: number, eta: number | null, now: number): Risk {
+  const finish = Math.max(eta ?? now, now);
+  const slack = deadline - finish;
+  return slack > AT_RISK_S ? "ON_TIME" : slack > 0 ? "AT_RISK" : "LATE";
+}
+
+export const TYPE_SHORT: Record<string, string> = {
+  GATE_IN: "IN",
+  GATE_OUT: "OUT",
+  DISCHARGE: "DIS",
+  LOAD: "LOAD",
+};
+
+export function slotLabel(s: [string, number, number] | null | undefined): string {
+  return s ? `${s[0]}-${String(s[1]).padStart(2, "0")}-${s[2]}` : "";
+}

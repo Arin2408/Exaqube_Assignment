@@ -1,0 +1,19 @@
+# docker compose up                      -> steady at speed 60, console on http://localhost:8000
+# SCENARIO=peak docker compose up        -> another scenario
+services:
+  sim:
+    image: ghcr.io/exaqube/yard-sim:1.0
+    command: ["--scenario", "${SCENARIO:-steady}", "--speed", "${SPEED:-60}", "--seed", "${SEED:-42}"]
+    ports: ["7070:7070"]
+    volumes: ["./results:/app/results"]
+
+  allocator:
+    build: .
+    environment:
+      SIM_URL: ws://sim:7070/stream
+      SCENARIO: ${SCENARIO:-steady}
+      SPEED: ${SPEED:-60}
+      PUSH_HZ: "20"
+    volumes: ["./data:/data", "./results:/app/results"]
+    ports: ["8000:8000"]
+    depends_on: [sim]

@@ -1,8 +1,22 @@
+# local environment and secrets
+.env
 .venv/
+venv/
+
+# build output and caches
 web/node_modules/
 web/dist/
-data/
+*.tsbuildinfo
 __pycache__/
 .pytest_cache/
 .hypothesis/
+
+# run data (decision logs are large; results/ keeps the scored JSON)
+data/
 results/dev/
+results/console/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/

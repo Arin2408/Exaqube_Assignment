@@ -1,5 +1,5 @@
-# docker compose up                      -> steady at speed 60, console on http://localhost:8000
-# SCENARIO=peak docker compose up        -> another scenario
+# docker compose up                -> steady at speed 60, console on http://localhost:8000
+# SCENARIO=peak docker compose up  -> another scenario (or set it in .env, see .env.example)
 services:
   sim:
     image: ghcr.io/exaqube/yard-sim:1.0

@@ -3,20 +3,32 @@ import type { CraneView, JobView } from "../types/protocol";
 import { bayCenterX, bayX, type Layout } from "./layout";
 
 export const COLORS = {
-  bg: "#0d1117",
-  grid: "#1f2731",
-  text: "#c9d4df",
-  muted: "#6e7b8b",
-  heights: ["#161d26", "#1f3a57", "#28537c", "#326ea1", "#3f8ac4", "#5aa8e6"],
-  reefer: "#2fc6c6",
-  reserved: "#f0b429",
-  closed: "rgba(120,128,140,0.55)",
-  ok: "#3fb950",
-  risk: "#f0b429",
-  late: "#f85149",
-  down: "#ff3b30",
-  crane: ["#d2a8ff", "#ffd479"],
+  bg: "#17181b",
+  tile: "#1d1e22",
+  rail: "#121315",
+  grid: "#2a2c31",
+  text: "#ececec",
+  muted: "#7d8189",
+  heights: ["#202226", "#2d3136", "#3b4047", "#4b5159", "#5f666f", "#8d949c"],
+  reefer: "#5fd3e8",
+  reserved: "#ffc145",
+  closed: "rgba(150,155,165,0.55)",
+  ok: "#c6f16b",
+  risk: "#ffc145",
+  late: "#ff5d5d",
+  down: "#ff5d5d",
+  crane: ["#c6f16b", "#ff9a3c"],
 };
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
 export function craneColor(id: string) {
   return COLORS.crane[id.endsWith("1") ? 0 : 1];
@@ -32,32 +44,47 @@ function isClosed(closed: Record<string, [number, number][]>, block: string, bay
 export function drawStaticFrame(ctx: CanvasRenderingContext2D, l: Layout) {
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, l.width, l.height);
-  ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.font = "10px Inter, ui-sans-serif, system-ui";
   ctx.fillStyle = COLORS.muted;
   for (let bay = 1; bay <= BAYS; bay++) {
-    if (bay === 1 || bay % 5 === 0) ctx.fillText(String(bay), bayCenterX(l, bay), 9);
+    if (bay === 1 || bay % 5 === 0) ctx.fillText(String(bay), bayCenterX(l, bay), 8);
   }
+  ctx.textAlign = "left";
+  ctx.fillText("bay", 2, 8);
+  ctx.textAlign = "center";
   BLOCKS.forEach((b, bi) => {
     const top = l.blockTop(bi);
+    // block tile
+    ctx.fillStyle = COLORS.tile;
+    roundRect(ctx, 0, top - 4, l.left + l.cw * BAYS + 6, l.blockH + 8, 12);
+    ctx.fill();
+    // block badge
+    ctx.fillStyle = "#26282d";
+    roundRect(ctx, 6, l.rowsTop(bi) + (ROWS * l.ch) / 2 - 14, 28, 28, 8);
+    ctx.fill();
     ctx.fillStyle = COLORS.text;
-    ctx.font = "bold 14px ui-sans-serif, system-ui";
-    ctx.fillText(b, 14, l.rowsTop(bi) + (ROWS * l.ch) / 2);
+    ctx.font = "600 13px Inter, ui-sans-serif, system-ui";
+    ctx.fillText(b, 20, l.rowsTop(bi) + (ROWS * l.ch) / 2 + 0.5);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = "9px Inter, ui-sans-serif, system-ui";
+    ctx.fillText("block", 20, l.rowsTop(bi) + (ROWS * l.ch) / 2 + 22);
     // rail
-    ctx.fillStyle = "#11161d";
-    ctx.fillRect(l.left, top, l.cw * BAYS, l.railH);
-    ctx.strokeStyle = "#39434f";
-    ctx.lineWidth = 2;
+    ctx.fillStyle = COLORS.rail;
+    roundRect(ctx, l.left, top, l.cw * BAYS, l.railH - 4, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#2e3035";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 4]);
     ctx.beginPath();
-    ctx.moveTo(l.left, top + 8);
-    ctx.lineTo(l.left + l.cw * BAYS, top + 8);
+    ctx.moveTo(l.left + 4, top + 8.5);
+    ctx.lineTo(l.left + l.cw * BAYS - 4, top + 8.5);
     ctx.stroke();
+    ctx.setLineDash([]);
     // reefer power points: bays 1-8
     ctx.fillStyle = COLORS.reefer;
-    ctx.fillRect(bayX(l, 1), l.rowsTop(bi) - 3, l.cw * REEFER_MAX, 3);
-    ctx.font = "9px ui-sans-serif, system-ui";
-    ctx.fillText("reefer", bayX(l, 1) + (l.cw * REEFER_MAX) / 2, top + l.railH - 8);
+    ctx.fillRect(bayX(l, 1) + 1, l.rowsTop(bi) - 3, l.cw * REEFER_MAX - 2, 2);
   });
 }
 
@@ -68,20 +95,19 @@ export function drawCell(ctx: CanvasRenderingContext2D, l: Layout, bi: number, b
   const r = yardData.reserved[i];
   const x = bayX(l, bay);
   const y = l.rowsTop(bi) + (row - 1) * l.ch;
+  ctx.fillStyle = COLORS.tile;
+  ctx.fillRect(x, y, l.cw, l.ch);
   ctx.fillStyle = COLORS.heights[Math.min(5, h)];
-  ctx.fillRect(x + 0.5, y + 0.5, l.cw - 1, l.ch - 1);
+  roundRect(ctx, x + 1, y + 1, l.cw - 2, l.ch - 2, Math.min(3, l.ch / 4));
+  ctx.fill();
   if (bay <= REEFER_MAX) {
-    ctx.fillStyle = "rgba(47,198,198,0.10)";
-    ctx.fillRect(x + 0.5, y + 0.5, l.cw - 1, l.ch - 1);
+    ctx.fillStyle = "rgba(95,211,232,0.08)";
+    ctx.fillRect(x + 1, y + 1, l.cw - 2, l.ch - 2);
   }
-  if (h + r >= 5) {
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 1.5, y + 1.5, l.cw - 3, l.ch - 3);
-  }
+
   if (h > 0 && l.cw >= 14 && l.ch >= 11) {
-    ctx.fillStyle = h >= 4 ? "#0d1117" : "#c9d4df";
-    ctx.font = `${Math.min(11, l.ch - 3)}px ui-monospace, Menlo, monospace`;
+    ctx.fillStyle = h >= 5 ? "#16171a" : "rgba(236,236,236,0.75)";
+    ctx.font = `${Math.min(10.5, l.ch - 4)}px Inter, ui-sans-serif, system-ui`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(h), x + l.cw / 2, y + l.ch / 2 + 0.5);
@@ -97,7 +123,7 @@ export function drawCell(ctx: CanvasRenderingContext2D, l: Layout, bi: number, b
     ctx.beginPath();
     ctx.rect(x, y, l.cw, l.ch);
     ctx.clip();
-    ctx.fillStyle = "rgba(40,44,52,0.75)";
+    ctx.fillStyle = "rgba(23,24,27,0.8)";
     ctx.fillRect(x, y, l.cw, l.ch);
     ctx.strokeStyle = COLORS.closed;
     ctx.lineWidth = 1;
@@ -195,8 +221,8 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, l: Layout, o: Overlay
     const x = bayCenterX(l, bay);
 
     // allowed interval (faint) and committed range (bracket)
-    ctx.fillStyle = "rgba(255,255,255,0.05)";
-    ctx.fillRect(bayX(l, c.allowed[0]), top + 14, (c.allowed[1] - c.allowed[0] + 1) * l.cw, 4);
+    ctx.fillStyle = "rgba(255,255,255,0.04)";
+    ctx.fillRect(bayX(l, c.allowed[0]), top + 17, (c.allowed[1] - c.allowed[0] + 1) * l.cw, 3);
     const [lo, hi] = c.range;
     ctx.strokeStyle = down ? COLORS.down : color;
     ctx.lineWidth = 2;
@@ -214,7 +240,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, l: Layout, o: Overlay
       if (!jb) continue;
       const jx = bayCenterX(l, jb);
       const j = typeof q === "string" ? o.jobs[q] : null;
-      ctx.fillStyle = !j ? "#9aa5b1" : j.risk === "LATE" ? COLORS.late : j.risk === "AT_RISK" ? COLORS.risk : color;
+      ctx.fillStyle = !j ? "#7d8189" : j.risk === "LATE" ? COLORS.late : j.risk === "AT_RISK" ? COLORS.risk : color;
       ctx.beginPath();
       ctx.moveTo(jx, top + l.railH);
       ctx.lineTo(jx - 4, top + l.railH - 6);
@@ -238,27 +264,30 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, l: Layout, o: Overlay
     // the gantry: a bar across the rows
     const bodyColor = down ? (blink ? COLORS.down : "#5c1310") : color;
     ctx.fillStyle = bodyColor;
-    ctx.globalAlpha = down ? 0.85 : 0.35;
-    ctx.fillRect(x - l.cw * 0.45, l.rowsTop(bi), l.cw * 0.9, ROWS * l.ch);
+    ctx.globalAlpha = down ? 0.8 : 0.22;
+    roundRect(ctx, x - l.cw * 0.48, l.rowsTop(bi) - 2, l.cw * 0.96, ROWS * l.ch + 4, 4);
+    ctx.fill();
     ctx.globalAlpha = 1;
     ctx.strokeStyle = bodyColor;
     ctx.lineWidth = o.dropCrane === c.id ? 3 : 1.5;
-    ctx.strokeRect(x - l.cw * 0.45, l.rowsTop(bi), l.cw * 0.9, ROWS * l.ch);
+    ctx.stroke();
     // label on the rail
     const label = c.id.replace("RTG-", "");
-    ctx.font = "bold 11px ui-sans-serif, system-ui";
-    const w = ctx.measureText(label).width + 10;
-    ctx.fillStyle = down ? bodyColor : "#0d1117";
+    ctx.font = "700 11px Inter, ui-sans-serif, system-ui";
+    const text = label + (c.held ? " ⏸" : "") + (down ? " ✖" : "");
+    const w = ctx.measureText(text).width + 14;
+    ctx.fillStyle = c.held ? "#26282d" : bodyColor;
     ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = c.held ? 2 : 1;
+    ctx.lineWidth = 1.5;
     if (c.held) ctx.setLineDash([3, 2]);
-    ctx.fillRect(x - w / 2, top + 1, w, 15);
-    ctx.strokeRect(x - w / 2, top + 1, w, 15);
+    roundRect(ctx, x - w / 2, top, w, 17, 8.5);
+    ctx.fill();
+    ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = down ? "#ffffff" : bodyColor;
+    ctx.fillStyle = c.held ? bodyColor : down ? "#ffffff" : "#16171a";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label + (c.held ? " ⏸" : "") + (down ? " ✖" : ""), x, top + 9);
+    ctx.fillText(text, x, top + 9);
     if (o.hoverCrane === c.id || o.dropCrane === c.id) {
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 1;

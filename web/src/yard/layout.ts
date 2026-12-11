@@ -13,13 +13,13 @@ export interface Layout {
 }
 
 export function makeLayout(width: number, height: number): Layout {
-  const left = 34;
-  const right = 8;
+  const left = 42;
+  const right = 10;
   const railH = 30;
-  const gap = 16;
-  const top = 18; // bay numbers
+  const gap = 18;
+  const top = 20; // bay numbers
   const cw = (width - left - right) / BAYS;
-  const ch = Math.max(9, Math.min(22, (height - top - BLOCKS.length * (railH + gap)) / (BLOCKS.length * ROWS)));
+  const ch = Math.max(9, Math.min(24, (height - top - BLOCKS.length * (railH + gap)) / (BLOCKS.length * ROWS)));
   const blockH = railH + ROWS * ch;
   const blockTop = (bi: number) => top + bi * (blockH + gap);
   return {

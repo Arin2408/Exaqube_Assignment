@@ -20,18 +20,22 @@ Nothing else to install. Decisions are logged to `data/decisions.sqlite`.
 
 ## Using the console
 
+The first visit opens a short **How it works** guide (reopen it from the top-right chip or the `?` in the sidebar).
+
 | To | Do |
 |---|---|
-| See why a job got its crane/slot | click the job card (or its bay on the yard) |
-| Pin a job to a crane | drag the job card onto a crane card, or onto the crane on the yard |
-| Hold / release a crane | click the crane (on the yard or its card header) |
-| Close bays for maintenance | shift + drag across bays of a block, then confirm |
-| Put a job first | the ⇡ button on its card |
-| Undo an override | ✕ on it in the "Active overrides" bar |
+| See why a job got its crane | click the job card: the side panel explains it in plain words and compares the options |
+| See a crane's details | click the crane on the map or its card |
+| Pause / resume a crane | click the crane, then **Pause crane** |
+| Make a specific crane do a job | drag the job card onto a crane card, or onto the crane on the map |
+| Close bays for maintenance | hold <kbd>Shift</kbd> and drag across bays on the map, then confirm |
+| Do a job next | the ↑ arrow on its card |
+| Undo a manual change | ✕ on it in the "Your manual changes" bar |
 
-A 409 from the allocator appears inline next to the action, in plain English.
-Job colours: green = on time, amber = less than 10 min slack, red = late. Vessel jobs have a blue outline.
-A crane breakdown puts a red banner on top, flashes the crane and lists the jobs it returned and where they went.
+If a change isn't safe, the reason appears right next to it ("Not possible: …").
+Due-time pills: green = on time, amber = less than 10 min to spare, red = late.
+A crane breakdown shows a red banner explaining what happened and where its jobs went; the crane
+flashes red on the map, and jobs it leaves unreachable appear under "Waiting for a crane".
 
 ## Development
 

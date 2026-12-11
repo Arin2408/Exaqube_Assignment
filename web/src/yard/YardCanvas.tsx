@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { BAYS, BLOCKS, ROWS, useStore, yardData } from "../store/store";
 import { getSpeed, simNow } from "../lib/clock";
 import { closeBays, explain, holdCrane, pinJob, release } from "../lib/actions";
+import { countdown, craneName, JOB_LABEL } from "../lib/format";
+import { Icon } from "../lib/icons";
+import { useTick } from "../lib/tick";
+import { StatusPill } from "../panels/CraneQueues";
 import { craneAt, drawAllCells, drawCell, drawOverlay, drawStaticFrame, interpolatedBay } from "./draw";
 import { bayCenterX, bayX, hitTest, makeLayout, type Layout } from "./layout";
 
@@ -157,17 +161,19 @@ export function YardCanvas() {
   let selBox: { left: number; top: number } | null = null;
   if (closeSel && l) {
     const bi = BLOCKS.indexOf(closeSel.block);
-    selBox = { left: bayX(l, Math.max(closeSel.from, closeSel.to)) + l.cw + 6, top: l.rowsTop(bi) };
+    const rx = bayX(l, Math.max(closeSel.from, closeSel.to)) + l.cw + 8;
+    selBox = { left: rx + 300 < l.width ? rx : bayX(l, Math.min(closeSel.from, closeSel.to)) - 308, top: Math.max(4, Math.min(l.rowsTop(bi), l.height - 230)) };
   }
   const menuCrane = craneMenu ? useStore.getState().cranes[craneMenu] : null;
   let menuBox: { left: number; top: number } | null = null;
   if (menuCrane && l) {
     const bi = BLOCKS.indexOf(menuCrane.block);
-    menuBox = { left: bayCenterX(l, interpolatedBay(menuCrane.id, renderT(), menuCrane.bay)) + 14, top: l.blockTop(bi) + 4 };
+    const cx = bayCenterX(l, interpolatedBay(menuCrane.id, renderT(), menuCrane.bay));
+    menuBox = { left: cx + 318 < l.width ? cx + 18 : cx - 318, top: Math.max(4, Math.min(l.blockTop(bi), l.height - 300)) };
   }
 
   return (
-    <div className="yard" ref={wrap} onDragLeave={() => (drop.current = null)}>
+    <div className="yard" ref={(el) => { (wrap as React.MutableRefObject<HTMLDivElement | null>).current = el; wrapEl = el; }} onDragLeave={() => (drop.current = null)}>
       <canvas ref={base} className="layer" />
       <canvas
         ref={over}
@@ -180,7 +186,6 @@ export function YardCanvas() {
         onDragOver={onDragOver}
         onDrop={onDrop}
       />
-      <div className="yard-hint">click a crane to hold · shift+drag bays to close · drag a job onto a crane to pin · click a bay to explain its job</div>
       {closeSel && selBox && !dragSel.current && <CloseBaysPopover pos={selBox} error={closeError} />}
       {menuCrane && menuBox && <CraneMenu craneId={menuCrane.id} pos={menuBox} />}
     </div>
@@ -192,6 +197,7 @@ function CloseBaysPopover({ pos, error }: { pos: { left: number; top: number }; 
   const [busy, setBusy] = useState(false);
   const a = Math.min(sel.from, sel.to);
   const b = Math.max(sel.from, sel.to);
+  const cancel = () => useStore.getState().setUi({ closeSel: null, closeError: null });
   const confirm = async () => {
     setBusy(true);
     const err = await closeBays(sel.block, a, b);
@@ -199,24 +205,40 @@ function CloseBaysPopover({ pos, error }: { pos: { left: number; top: number }; 
     useStore.getState().setUi(err ? { closeError: err } : { closeSel: null, closeError: null });
   };
   return (
-    <div className="popover" style={{ left: Math.min(pos.left, window.innerWidth - 360), top: pos.top }}>
-      <div className="popover-title">Close block {sel.block}, bays {a}–{b}?</div>
-      <div className="muted small">No placements and no crane presence until released.</div>
-      {error && <div className="inline-error">409 · {error}</div>}
-      <div className="row gap">
+    <div className="float" style={{ left: Math.max(8, Math.min(pos.left, (wrapWidth() ?? 900) - 310)), top: pos.top }}>
+      <div className="float-head">
+        <Icon name="block" size={16} />
+        <b>Close bays for maintenance?</b>
+        <button className="icon-btn x" onClick={cancel}><Icon name="x" size={14} /></button>
+      </div>
+      <dl className="facts">
+        <dt>Block</dt><dd>{sel.block}</dd>
+        <dt>Bays</dt><dd>{a === b ? a : `${a} to ${b}`}</dd>
+      </dl>
+      <div className="note">No boxes will be placed there and no crane will enter until you reopen them. Queued jobs there are moved to other cranes.</div>
+      {error && <div className="inline-error">Not possible: {error}</div>}
+      <div className="btn-row">
         <button className="btn danger" disabled={busy} onClick={confirm}>Close bays</button>
-        <button className="btn" onClick={() => useStore.getState().setUi({ closeSel: null, closeError: null })}>Cancel</button>
+        <button className="btn ghost" onClick={cancel}>Cancel</button>
       </div>
     </div>
   );
 }
 
+let wrapEl: HTMLDivElement | null = null;
+const wrapWidth = () => wrapEl?.getBoundingClientRect().width;
+
 function CraneMenu({ craneId, pos }: { craneId: string; pos: { left: number; top: number } }) {
   const c = useStore((s) => s.cranes[craneId]);
+  const jobs = useStore((s) => s.jobs);
+  const now = useTick((s) => s.now);
   const hold = useStore((s) => s.overrides.find((o) => o.type === "HOLD_CRANE" && o.crane_id === craneId));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (!c) return null;
+  const down = c.status === "DOWN";
+  const queued = c.queue.filter((q): q is string => typeof q === "string");
+  const next = queued.length ? jobs[queued[0]] : null;
   const act = async () => {
     setBusy(true);
     const e = hold ? await release(hold.id, `hold on ${craneId}`) : await holdCrane(craneId);
@@ -225,16 +247,36 @@ function CraneMenu({ craneId, pos }: { craneId: string; pos: { left: number; top
     if (!e) useStore.getState().setUi({ craneMenu: null });
   };
   return (
-    <div className="popover" style={{ left: Math.min(pos.left, window.innerWidth - 340), top: pos.top }}>
-      <div className="popover-title">{c.id} · block {c.block} · bay {c.bay.toFixed(1)}</div>
-      <div className="muted small">
-        {c.status === "DOWN" ? "BROKEN DOWN · still blocks the rail" : c.held ? "On hold: finishing current work, gets no new jobs" : `${c.queue.length} queued · may work bays ${c.allowed[0]}–${c.allowed[1]}`}
+    <div className="float" style={{ left: Math.max(8, Math.min(pos.left, (wrapWidth() ?? 900) - 310)), top: pos.top }}>
+      <div className="float-head">
+        <span className="crane-dot" style={{ background: c.id.endsWith("1") ? "var(--lime)" : "var(--orange)" }} />
+        <b>{craneName(c.id)}</b>
+        <StatusPill c={c} />
+        <button className="icon-btn x" onClick={() => useStore.getState().setUi({ craneMenu: null })}><Icon name="x" size={14} /></button>
       </div>
-      {err && <div className="inline-error">409 · {err}</div>}
-      <div className="row gap">
-        <button className={`btn ${hold ? "" : "warn"}`} disabled={busy} onClick={act}>{hold ? "Release hold" : "Hold crane"}</button>
-        <button className="btn" onClick={() => useStore.getState().setUi({ craneMenu: null })}>Close</button>
+      <dl className="facts">
+        <dt>Position</dt><dd>Block {c.block}, bay {c.bay.toFixed(0)}</dd>
+        <dt>Can reach</dt><dd>bays {c.allowed[0]}–{c.allowed[1]}</dd>
+        <dt>Has claimed</dt><dd>bays {c.range[0]}–{c.range[1]}</dd>
+        <dt>Jobs queued</dt><dd>{queued.length}</dd>
+        {next && <><dt>Next job</dt><dd>{JOB_LABEL[next.type]} {next.id}</dd></>}
+        {down && c.est_up_at != null && <><dt>Back in</dt><dd>~{countdown(c.est_up_at - now)}</dd></>}
+      </dl>
+      <div className={`note ${down ? "warnc" : ""}`}>
+        {down
+          ? "Broken down. It still blocks the rail, so the other crane in this block can't pass it."
+          : c.held
+            ? "Paused: it finishes the job in hand and gets no new work. Its waiting jobs were moved to other cranes."
+            : "Cranes on the same rail can't cross and must stay 2 bays apart, so each crane only reaches part of the block."}
       </div>
+      {err && <div className="inline-error">Not possible: {err}</div>}
+      {!down && (
+        <div className="btn-row">
+          <button className={`btn ${hold ? "primary" : "warn"}`} disabled={busy} onClick={act}>
+            <Icon name={hold ? "check" : "pause"} size={14} />{hold ? "Resume crane" : "Pause crane"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useStore } from "../store/store";
 import { release } from "../lib/actions";
+import { craneName } from "../lib/format";
+import { Icon } from "../lib/icons";
 import type { OverrideView } from "../types/protocol";
 
 export function Toasts() {
@@ -9,8 +11,11 @@ export function Toasts() {
     <div className="toasts">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind}`} onClick={() => useStore.getState().dismissToast(t.id)}>
-          <b>{t.title}</b>
-          {t.lines.map((l, i) => <div key={i} className="small">{l}</div>)}
+          <span className="ti"><Icon name={t.kind === "error" ? "alert" : t.kind === "ok" ? "check" : "info"} size={14} /></span>
+          <div>
+            <b>{t.title}</b>
+            {t.lines.map((l, i) => <div key={i} className="small">{l}</div>)}
+          </div>
         </div>
       ))}
     </div>
@@ -19,28 +24,28 @@ export function Toasts() {
 
 function label(o: OverrideView) {
   switch (o.type) {
-    case "PIN_JOB": return `📌 ${o.job_id} → ${o.crane_id}`;
-    case "HOLD_CRANE": return `⏸ ${o.crane_id} on hold`;
-    case "CLOSE_BAYS": return `⛔ ${o.block} bays ${o.from_bay}–${o.to_bay}`;
-    case "PRIORITISE": return `⇡ ${o.job_id} first`;
+    case "PIN_JOB": return `${o.job_id} must go to ${craneName(o.crane_id ?? "")}`;
+    case "HOLD_CRANE": return `${craneName(o.crane_id ?? "")} paused`;
+    case "CLOSE_BAYS": return `Block ${o.block} bays ${o.from_bay}–${o.to_bay} closed`;
+    case "PRIORITISE": return `${o.job_id} first`;
   }
 }
 
-/** Active overrides, each with a release button. */
+/** Manual changes in force, each with an undo button. */
 export function OverridesBar() {
   const overrides = useStore((s) => s.overrides);
   const [err, setErr] = useState<string | null>(null);
   if (!overrides.length) return null;
   return (
     <div className="overrides">
-      <span className="muted small">Active overrides:</span>
+      <span className="lbl"><Icon name="pin" size={13} />Your manual changes</span>
       {overrides.map((o) => (
-        <span key={o.id} className="chip">
+        <span key={o.id} className="tag">
           {label(o)}
-          <button className="icon-btn" title="release" onClick={async () => setErr(await release(o.id, label(o)))}>✕</button>
+          <button title="undo" onClick={async () => setErr(await release(o.id, label(o)))}><Icon name="x" size={12} /></button>
         </span>
       ))}
-      {err && <span className="inline-error">409 · {err}</span>}
+      {err && <span className="inline-error">Can't undo: {err}</span>}
     </div>
   );
 }

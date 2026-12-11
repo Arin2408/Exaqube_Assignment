@@ -34,3 +34,43 @@ export const TYPE_SHORT: Record<string, string> = {
 export function slotLabel(s: [string, number, number] | null | undefined): string {
   return s ? `${s[0]}-${String(s[1]).padStart(2, "0")}-${s[2]}` : "";
 }
+
+/** Plain-English names for the four job types. */
+export const JOB_LABEL: Record<string, string> = {
+  GATE_IN: "Truck drop-off",
+  GATE_OUT: "Truck pickup",
+  DISCHARGE: "Ship unload",
+  LOAD: "Ship load",
+};
+
+export const JOB_ICON: Record<string, "truck" | "ship"> = {
+  GATE_IN: "truck",
+  GATE_OUT: "truck",
+  DISCHARGE: "ship",
+  LOAD: "ship",
+};
+
+/** "due in 12m" / "3m late" */
+export function dueText(secondsLeft: number): string {
+  return secondsLeft >= 0 ? `due in ${countdown(secondsLeft)}` : `${countdown(-secondsLeft)} late`;
+}
+
+export const RISK_LABEL: Record<string, string> = {
+  ON_TIME: "On time",
+  AT_RISK: "Tight",
+  LATE: "Late",
+  UNKNOWN: "",
+};
+
+export const craneName = (id: string) => `Crane ${id.replace("RTG-", "")}`;
+
+/** Backend reasons look like "CROSSING: RTG-A1 would reach bay 26, …; CRANE_DOWN: …".
+ *  Drop the codes, name cranes the way the console does, and split into sentences. */
+export function plainReasons(text: string | null | undefined): string[] {
+  if (!text) return [];
+  return text
+    .split(/;\s*/)
+    .map((r) => r.replace(/^[A-Z_]{3,}:\s*/, "").replace(/RTG-/g, "Crane ").replace(/bays (\d+)-\1\b/g, "bay $1").trim())
+    .filter(Boolean)
+    .map((r) => r.charAt(0).toUpperCase() + r.slice(1));
+}

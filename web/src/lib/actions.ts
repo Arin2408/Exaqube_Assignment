@@ -59,7 +59,7 @@ export async function prioritise(jobId: string): Promise<string | null> {
 
 export async function explain(jobId: string) {
   const st = useStore.getState();
-  st.setUi({ explainJob: jobId, explain: null, explainError: null, focusJobs: [jobId] });
+  st.setUi({ explainJob: jobId, explain: null, explainError: null, focusJobs: [jobId], craneMenu: null, closeSel: null });
   try {
     const d = await fetchDecisions(jobId);
     if (useStore.getState().explainJob === jobId) useStore.getState().setUi({ explain: d });

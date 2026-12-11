@@ -29,7 +29,7 @@ export function Header() {
   const now = useTick((s) => s.now);
   const openHelp = useHelp((s) => s.open);
   const simUp = k?.connected !== false;
-  const status = !connected ? "Console offline" : !simUp ? "Reconnecting to simulator" : k?.complete ? "Run complete" : "Live";
+  const status = !connected ? "Console offline" : k?.complete ? "Run finished" : !simUp ? "Reconnecting to simulator" : "Live";
   return (
     <div className="header">
       <div className="title">
@@ -37,12 +37,27 @@ export function Header() {
         <div className="sub">Real-time crane allocation · cranes are assigned automatically, you can step in at any time</div>
       </div>
       <div className="chips">
-        <span className="pill"><span className={`live-dot ${!connected || !simUp ? "off" : k?.complete ? "done" : ""}`} />{status}</span>
+        <span className="pill"><span className={`live-dot ${!connected ? "off" : k?.complete ? "done" : !simUp ? "off" : ""}`} />{status}</span>
         <span className="pill" title="simulated time of day"><Icon name="clock" size={13} /><b className="num">{hhmm(now || k?.sim_time || 0)}</b></span>
         {scenario && <span className="pill">Scenario <b>{scenario}</b></span>}
         <span className="pill" title="simulated seconds per real second"><b>{speed}×</b> speed</span>
         <button className="pill btn-pill" onClick={openHelp}><Icon name="help" size={14} />How it works</button>
       </div>
+    </div>
+  );
+}
+
+/** Once a run ends the allocator stops connecting; say so instead of looking stuck. */
+export function RunFinished() {
+  const k = useStore((s) => s.kpis);
+  if (!k?.complete) return null;
+  return (
+    <div className="overrides" style={{ borderColor: "rgba(198,241,107,.35)", background: "rgba(198,241,107,.06)" }}>
+      <span className="lbl" style={{ color: "var(--lime)" }}><Icon name="check" size={13} />This run has finished</span>
+      <span className="small" style={{ color: "var(--text2)" }}>
+        Final score {(k.final?.cost ?? k.cost).toFixed(0)}. Cranes are idle because the simulation is over.
+        To start a new run, restart both the simulator and the allocator (or <code>docker compose down</code> then <code>up</code>).
+      </span>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Header, KpiCards } from "./panels/KpiStrip";
+import { Header, KpiCards, RunFinished } from "./panels/KpiStrip";
 import { AlertBanner } from "./panels/AlertBanner";
 import { CraneQueues } from "./panels/CraneQueues";
 import { ExplainDrawer } from "./panels/ExplainDrawer";
@@ -39,6 +39,7 @@ export default function App() {
       <main className="content">
         <Header />
         <KpiCards />
+        <RunFinished />
         <AlertBanner />
         <OverridesBar />
         <div className="main">

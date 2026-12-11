@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type {
-  ActivityItem, AlertView, Baseline, CraneView, Decision, Frame, FullState, HistoryPoint, JobView, Kpis,
-  OverrideView, PlanDiffItem,
+  AlertView, CraneView, Decision, Frame, FullState, JobView, Kpis, OverrideView, PlanDiffItem,
 } from "../types/protocol";
 import { syncClock } from "../lib/clock";
 
@@ -40,11 +39,6 @@ interface UiState {
   closeError: string | null;
   craneMenu: string | null;
   flash: Record<string, number>; // job id -> until perf time
-  dragJob: string | null; // job being dragged (dataTransfer is unreadable during dragover)
-  rightTab: "queues" | "activity";
-  seenActivity: number; // last activity id the operator has seen
-  scoreOpen: boolean;
-  reportOpen: boolean;
 }
 
 interface Store extends UiState {
@@ -58,9 +52,6 @@ interface Store extends UiState {
   alerts: AlertView[];
   overrides: OverrideView[];
   closed: Record<string, [number, number][]>;
-  activity: ActivityItem[];
-  history: HistoryPoint[];
-  baseline: Baseline | null;
   hydrate: (s: FullState) => void;
   applyFrame: (f: Frame) => void;
   upsertAlert: (a: AlertView) => void;
@@ -68,7 +59,6 @@ interface Store extends UiState {
   toast: (t: Omit<Toast, "id">) => void;
   dismissToast: (id: number) => void;
   setConnected: (c: boolean) => void;
-  resetForNewRun: () => void;
 }
 
 let toastId = 1;
@@ -94,14 +84,6 @@ export const useStore = create<Store>((set, get) => ({
   closeError: null,
   craneMenu: null,
   flash: {},
-  dragJob: null,
-  rightTab: "queues",
-  seenActivity: 0,
-  scoreOpen: false,
-  reportOpen: false,
-  activity: [],
-  history: [],
-  baseline: null,
 
   hydrate: (s) => {
     syncClock(s.sim_time, s.speed);
@@ -127,8 +109,6 @@ export const useStore = create<Store>((set, get) => ({
     set({
       version: s.version, scenario: s.scenario, speed: s.speed, cranes, jobs, kpis: s.kpis,
       alerts: s.alerts, overrides: s.overrides, closed,
-      activity: s.activity ?? [], history: s.history ?? [], baseline: s.baseline ?? null,
-      seenActivity: get().seenActivity || (s.activity?.length ? s.activity[s.activity.length - 1].id : 0),
     });
   },
 
@@ -166,16 +146,6 @@ export const useStore = create<Store>((set, get) => ({
       yardData.fullRedraw = true;
     }
     if (f.overrides) patch.overrides = f.overrides;
-    if (f.activity?.length) {
-      const seen = new Set(get().activity.map((a) => a.id));
-      patch.activity = [...get().activity, ...f.activity.filter((a) => !seen.has(a.id))].slice(-300);
-      if (get().rightTab === "activity") patch.seenActivity = f.activity[f.activity.length - 1].id;
-    }
-    if (f.history?.length) {
-      const h = get().history;
-      const add = f.history.filter((p) => !h.length || p.t > h[h.length - 1].t);
-      if (add.length) patch.history = [...h, ...add];
-    }
     set(patch);
     if (f.plan_diff && f.plan_diff.length) planDiffToast("Plan updated", f.plan_diff);
   },
@@ -194,13 +164,6 @@ export const useStore = create<Store>((set, get) => ({
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   setConnected: (c) => set({ connected: c }),
-  resetForNewRun: () => {
-    yardData.samples = {};
-    yardData.fullRedraw = true;
-    set({ version: -1, cranes: {}, jobs: {}, alerts: [], overrides: [], activity: [], history: [],
-          seenActivity: 0, explainJob: null, explain: null, focusJobs: [], flash: {}, craneMenu: null,
-          closeSel: null, closeError: null, dropError: null, scoreOpen: false, reportOpen: false });
-  },
 }));
 
 export function planDiffToast(title: string, diff: PlanDiffItem[]) {

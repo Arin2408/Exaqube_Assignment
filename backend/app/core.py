@@ -18,7 +18,6 @@ from .allocator.allocator import Allocator
 from .commands import CommandTracker
 from .config import Settings
 from .decision_log import DecisionLog
-from .insights import Insights
 from .kpis import Kpis
 from .model.state import State
 from .overrides import Overrides
@@ -56,12 +55,10 @@ class Core:
         self.last_reorder = -1.0
         self.listeners: list[Callable[[dict], None]] = []  # live push of one-off messages
         self.complete = False
-        self.insights = Insights(self)
 
     # ================================================================ logging hooks
     def _log_decision(self, d: dict) -> None:
         self.dlog.decision(d)
-        self.insights.on_decision(d)
         if d.get("job_id"):
             dq = self.recent_decisions.setdefault(d["job_id"], deque(maxlen=10))
             dq.append(d)
@@ -143,7 +140,6 @@ class Core:
             return
 
         note = s.apply(ev) or {}
-        self.insights.on_event(ev)
         if t == "CLOCK":
             self._on_clock()
         elif t == "CRANE_DOWN":
@@ -179,7 +175,6 @@ class Core:
             self.allocator.reorder_pass()
         if int(s.now) % 5 == 0:
             s.dirty.kpis = True
-        self.insights.sample()
 
     def _on_crane_down(self, ev: dict, note: dict) -> None:
         t0 = time.perf_counter()
@@ -204,7 +199,6 @@ class Core:
                  "est_up_at": ev.get("est_up_at"), "jobs_at_risk": at_risk,
                  "replan_ms": round(ms, 2), "active": True}
         self.alerts.append(alert)
-        self.insights.on_crane_down(alert)
         self.broadcast({"type": "alert", "alert": alert})
         log.warning("CRANE_DOWN %s at %s-%s: %d jobs replanned in %.1f ms", crane.id,
                     crane.block, crane.bay, len(returned), ms)
@@ -272,7 +266,6 @@ class Core:
     def apply_override(self, body: dict) -> tuple[int, dict]:
         idx = self.dlog.input("override", body)
         status, payload = self.overrides.apply(body)
-        self.insights.on_override(body, status, payload)
         self.dlog.override(payload.get("override_id") or 0, idx, body, status,
                            payload.get("reason"), payload.get("plan_diff"))
         return status, payload
@@ -280,15 +273,7 @@ class Core:
     def kpi_snapshot(self) -> dict:
         return self.kpis.snapshot(self.state, self.seq.stats, self.tracker,
                                   extra={"connected": self.connected, "complete": self.complete,
-                                         "started": self.state.loaded,
                                          "last_seq": self.seq.last_applied})
-
-    def baseline(self) -> dict | None:
-        from .insights import load_baseline
-        if not hasattr(self, "_baseline"):
-            self._baseline = load_baseline(self.settings.scenario, self.settings.seed,
-                                           self.settings.results_dir)
-        return self._baseline
 
     def decisions_for(self, job_id: str) -> list[dict]:
         rows = self.dlog.decisions_for(job_id) if self.dlog.enabled else []

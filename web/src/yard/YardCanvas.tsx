@@ -6,7 +6,6 @@ import { countdown, craneName, JOB_LABEL } from "../lib/format";
 import { Icon } from "../lib/icons";
 import { useTick } from "../lib/tick";
 import { StatusPill } from "../panels/CraneQueues";
-import { MapTip, type Tip } from "./MapTip";
 import { craneAt, drawAllCells, drawCell, drawOverlay, drawStaticFrame, interpolatedBay } from "./draw";
 import { bayCenterX, bayX, hitTest, makeLayout, type Layout } from "./layout";
 
@@ -21,7 +20,6 @@ export function YardCanvas() {
   const drop = useRef<string | null>(null);
   const dragSel = useRef<{ block: string; from: number } | null>(null);
   const [size, setSize] = useState({ w: 900, h: 520 });
-  const [tip, setTip] = useState<Tip | null>(null);
   const closeSel = useStore((s) => s.closeSel);
   const closeError = useStore((s) => s.closeError);
   const craneMenu = useStore((s) => s.craneMenu);
@@ -119,11 +117,6 @@ export function YardCanvas() {
     const c = h ? craneAt(l, Object.values(useStore.getState().cranes), h.block, x, renderT()) : null;
     hover.current = c?.id ?? null;
     over.current!.style.cursor = c ? "pointer" : e.shiftKey ? "col-resize" : "default";
-    const st = useStore.getState();
-    if (dragSel.current || st.craneMenu || st.closeSel || !h) setTip(null);
-    else if (c) setTip({ kind: "crane", x, y, crane: c.id });
-    else if (h.row === 0) setTip({ kind: "rail", x, y, block: h.block, bay: h.bay });
-    else setTip({ kind: "cell", x, y, block: h.block, bay: h.bay, row: h.row });
   };
   const onMouseUp = () => {
     if (!dragSel.current) return;
@@ -139,7 +132,6 @@ export function YardCanvas() {
     const st = useStore.getState();
     if (!h) return;
     const c = craneAt(l, Object.values(st.cranes), h.block, x, renderT());
-    setTip(null);
     if (c) {
       st.setUi({ craneMenu: st.craneMenu === c.id ? null : c.id, closeSel: null });
       return;
@@ -156,13 +148,11 @@ export function YardCanvas() {
     const c = h ? craneAt(l, Object.values(useStore.getState().cranes), h.block, x, renderT()) : null;
     drop.current = c?.id ?? null;
     if (c) e.preventDefault();
-    setTip(c ? { kind: "drop", x, y, crane: c.id } : null);
   };
   const onDrop = (e: React.DragEvent) => {
     const jobId = e.dataTransfer.getData("text/job-id");
     const c = drop.current;
     drop.current = null;
-    setTip(null);
     if (jobId && c) pinJob(jobId, c);
   };
 
@@ -183,7 +173,7 @@ export function YardCanvas() {
   }
 
   return (
-    <div className="yard" ref={(el) => { (wrap as React.MutableRefObject<HTMLDivElement | null>).current = el; wrapEl = el; }} onDragLeave={() => { drop.current = null; setTip(null); }}>
+    <div className="yard" ref={(el) => { (wrap as React.MutableRefObject<HTMLDivElement | null>).current = el; wrapEl = el; }} onDragLeave={() => (drop.current = null)}>
       <canvas ref={base} className="layer" />
       <canvas
         ref={over}
@@ -191,14 +181,13 @@ export function YardCanvas() {
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
-        onMouseLeave={() => { hover.current = null; dragSel.current = null; setTip(null); }}
+        onMouseLeave={() => { hover.current = null; dragSel.current = null; }}
         onClick={onClick}
         onDragOver={onDragOver}
         onDrop={onDrop}
       />
       {closeSel && selBox && !dragSel.current && <CloseBaysPopover pos={selBox} error={closeError} />}
       {menuCrane && menuBox && <CraneMenu craneId={menuCrane.id} pos={menuBox} />}
-      {tip && <MapTip tip={tip} width={size.w} />}
     </div>
   );
 }

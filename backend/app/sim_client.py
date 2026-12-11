@@ -26,8 +26,6 @@ class SimClient:
         self.out: asyncio.Queue[bytes] | None = None
         self.ws = None
         self._force = asyncio.Event()
-        self.ever_connected = False
-        self._quiet = False  # said once that nothing is listening; don't repeat every 2 s
 
     def send_nowait(self, cmd: dict) -> bool:
         """Queue a command for the single writer task. False if we are not connected."""
@@ -48,7 +46,6 @@ class SimClient:
                 async with connect(url, max_size=None, ping_interval=20,
                                    open_timeout=5) as ws:
                     log.info("connected: %s", url)
-                    self.ever_connected, self._quiet = True, False
                     backoff = 0.1
                     self.ws, self.out = ws, asyncio.Queue()
                     self._force.clear()
@@ -72,14 +69,7 @@ class SimClient:
                         writer.cancel()
                         watcher.cancel()
             except (OSError, ConnectionClosed, InvalidHandshake, InvalidURI, TimeoutError) as e:
-                if self.finished():
-                    pass
-                elif not self.ever_connected and isinstance(e, OSError):
-                    if not self._quiet:
-                        self._quiet = True
-                        log.info("no simulator at %s yet; waiting for one (or click "
-                                 "\"New run\" in the console to start one)", self.url)
-                else:
+                if not self.finished():
                     log.warning("simulator connection: %s", e)
             finally:
                 if self.ws is not None:

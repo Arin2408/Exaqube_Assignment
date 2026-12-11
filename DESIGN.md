@@ -36,9 +36,9 @@ whose committed range covers a bay is the only crane allowed to work there. So a
 keeps attracting work while its neighbour idles. When one crane has 5 min more queued work
 than its neighbour, it UNASSIGNs up to 3 of its jobs nearest the neighbour, as long as each
 one becomes reachable *and* the allocator, asked as if they were already gone, would then give
-them to the neighbour. (Without that second check, found through the console's activity feed,
-a job could be handed over and straight back every 30 s; with it, peak cost over 13 seeds fell
-by about 10%.) Those jobs are then replanned.
+them to the neighbour. (Without that second check, a job could be handed over and straight back every 30 s; with it, peak cost over 13 seeds fell
+by about 10%.) Those jobs are then replanned. Decisions log the best option of each crane,
+so the explain view always compares cranes, not three slots on the same one.
 
 **Dig-ahead.** For a pickup with boxes above it, we RELOCATE the blockers ourselves when the
 bay lacks dig space (otherwise the simulator would fail the job) or when the simulator's
@@ -118,18 +118,6 @@ that carries job changes. That is fine at a few hundred open jobs.
    tuned over many seeds rather than a handful.
 3. TRANSFER for blocks that stay overloaded for a long time (not for breakdowns; see above).
 4. A replay scrubber in the console. The log and `app/replay.py` already rebuild state.
-
-## Console insights
-
-The console explains itself from the allocator's own data (`app/insights.py`, read-only):
-a plain-English **activity feed** built from decisions and simulator events; a **score
-breakdown** with the score over time against the baseline's final result (read from
-`results/<scenario>/baseline/`, same seed only); **hover details** for stacks (each box, when
-it leaves, and which ones will need a shuffle), cranes and the claimed rail; a **drag preview**
-that dry-runs PIN_JOB (same checks, the allocator's own scoring, then the model is restored
-inside one synchronous call, so nothing can observe it) and says what would happen before you
-drop; and an end-of-run **report** (printable). Decisions now log the best option *per crane*,
-so "why this crane and not that one" is always answerable.
 
 ## Results (speed 60, seed 42, real simulator image)
 

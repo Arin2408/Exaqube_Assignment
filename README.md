@@ -31,11 +31,6 @@ The first visit opens a short **How it works** guide (reopen it from the top-rig
 | Close bays for maintenance | hold <kbd>Shift</kbd> and drag across bays on the map, then confirm |
 | Do a job next | the ↑ arrow on its card |
 | Undo a manual change | ✕ on it in the "Your manual changes" bar |
-| See what is happening, in words | the **Activity** tab (right panel), or the one-line ticker above the map |
-| See where the score comes from | click the **Penalty score** card: breakdown, score over time, baseline |
-| Inspect a stack, crane or rail | hover it on the map: boxes, when each leaves, which need a shuffle |
-| Know the effect before assigning | while dragging a job, hold it over a crane: the preview says when it would finish and who would become late |
-| Get the run summary | **View run report** (green bar at the end) or the chart icon in the sidebar; printable to PDF |
 
 If a change isn't safe, the reason appears right next to it ("Not possible: …").
 Due-time pills: green = on time, amber = less than 10 min to spare, red = late.
@@ -46,7 +41,7 @@ flashes red on the map, and jobs it leaves unreachable appear under "Waiting for
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install fastapi "uvicorn[standard]" websockets orjson pytest hypothesis
-cd backend && ../.venv/bin/python -m pytest -q -p no:asyncio   # 39 tests, ~5 s
+cd backend && ../.venv/bin/python -m pytest -q -p no:asyncio   # 33 tests, ~5 s
 cd web && npm install && npm run dev                            # console on :5173, proxies to :8000
 ```
 

@@ -1,0 +1,5 @@
+# Python 3.12+. Install: pip install -r requirements.txt
+fastapi>=0.115
+uvicorn[standard]>=0.30
+websockets>=13,<18
+orjson>=3.10

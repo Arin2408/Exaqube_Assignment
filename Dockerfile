@@ -9,8 +9,8 @@ RUN npm run build
 # stage 2: the allocator (serves the console too)
 FROM python:3.12-slim
 WORKDIR /app
-COPY backend/pyproject.toml .
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]" websockets orjson
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 ENV STATIC_DIR=/app/static DB_PATH=/data/decisions.sqlite RESULTS_DIR=/app/results PYTHONUNBUFFERED=1

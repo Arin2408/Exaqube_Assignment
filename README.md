@@ -42,9 +42,11 @@ A crane breakdown shows a red banner and the jobs it puts at risk.
 
 ## Development
 
+Needs Python 3.12+, Node 20+ and Docker.
+
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install fastapi "uvicorn[standard]" websockets orjson pytest hypothesis
+.venv/bin/pip install -r requirements-dev.txt
 
 # tests (33, about 5 s)
 cd backend && ../.venv/bin/python -m pytest -q -p no:asyncio

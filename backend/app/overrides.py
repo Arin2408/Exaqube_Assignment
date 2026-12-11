@@ -142,6 +142,12 @@ class Overrides:
     def _pin(self, body: dict) -> dict:
         job = self._job(body["job_id"])
         crane = self._crane(body["crane_id"])
+        self._pin_check(job, crane)
+        return self._pin_apply(job, crane)
+
+    def _pin_check(self, job, crane) -> None:
+        """Every PIN_JOB feasibility check, without changing anything (also used by the
+        console's drag preview)."""
         s = self.s
         if crane.status == "DOWN":
             raise Conflict(f"Can't pin {job.id} to {crane.id}: {crane.id} is broken down.")
@@ -169,12 +175,13 @@ class Overrides:
                 rail = [r for r in rail if r.id != old.id] + [RailCrane(old.id, old.pos, tuple(bays))]
             v = check_bays(crane.rail_view(), [bay], rail, s.closed_in(crane.block))
             if v:
-                raise Conflict(f"Can't pin {job.id} to {crane.id}: {crane.id} would need to "
-                               f"reach bay {bay}, but {v.detail}.")
+                raise Conflict(f"Can't pin {job.id} to {crane.id}: {v.detail}.")
         else:
             lo, hi = allowed_interval(crane.rail_view(), s.rail(crane.block), s.closed_in(crane.block))
             if lo > hi:
                 raise Conflict(f"Can't pin {job.id} to {crane.id}: it has no free bays to work in.")
+
+    def _pin_apply(self, job, crane) -> dict:
         if job.crane_id == crane.id:
             job.pinned_to = crane.id
             return {"type": "PIN_JOB", "job_id": job.id, "crane_id": crane.id}

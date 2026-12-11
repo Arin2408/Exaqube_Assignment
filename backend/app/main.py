@@ -10,6 +10,7 @@ import json
 import logging
 import time
 import uuid
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket
@@ -21,7 +22,9 @@ from .api.views import full_state
 from .config import Settings
 from .core import Core
 from .decision_log import DecisionLog
+from .insights import bay_detail, preview_pin, report
 from .sim_client import SimClient
+from .sim_runner import SCENARIOS, SimRunner
 
 settings = Settings()
 logging.basicConfig(level=settings.log_level,
@@ -33,6 +36,10 @@ Path(settings.db_path).parent.mkdir(parents=True, exist_ok=True)
 dlog = DecisionLog(settings.db_path, RUN_ID)
 
 client: SimClient | None = None
+client_task: asyncio.Task | None = None
+run_settings = settings  # this run's scenario / speed / seed / simulator URL
+runner = SimRunner(settings.results_dir)
+run_lock = asyncio.Lock()
 
 
 def _send(cmd: dict) -> bool:
@@ -74,24 +81,62 @@ def _write_own_results() -> None:
     payload = {"results": res, "allocator": {
         "run_id": RUN_ID, "our_latency_ms": k["latency_ms"], "replan_ms_max": k["replan_ms_max"],
         "ops": k["ops"]}}
-    path = out / f"{res.get('scenario', settings.scenario)}_ours_{int(time.time())}.json"
+    path = out / f"{res.get('scenario', run_settings.scenario)}_ours_{int(time.time())}.json"
     path.write_text(json.dumps(payload, indent=2))
     log.info("RUN_COMPLETE cost=%s -> %s", res.get("cost"), path)
 
 
-@contextlib.asynccontextmanager
-async def lifespan(app: FastAPI):
-    global client
-    client = SimClient(
-        settings.sim_url, core.on_frame, core.on_connected, core.on_disconnected,
+def _make_client() -> SimClient:
+    # the lambdas read the module's current `core`, so they follow a new run
+    return SimClient(
+        run_settings.sim_url, core.on_frame, core.on_connected, core.on_disconnected,
         resume_from=lambda: core.seq.last_applied if core.state.loaded else None,
         finished=lambda: core.complete)
-    tasks = [asyncio.create_task(client.run()), asyncio.create_task(hub.run(settings.push_hz)),
-             asyncio.create_task(_timers())]
+
+
+async def new_run(scenario: str, speed: float, seed: int) -> dict:
+    """The console's "New run" button: start a fresh simulator, then a fresh allocator state
+    connected to it. The old run's decision log and results stay where they are."""
+    global core, dlog, client, client_task, RUN_ID, run_settings
+    async with run_lock:
+        url = await runner.start(scenario, speed, seed)  # first, so a failure changes nothing
+        if client_task is not None:
+            client_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await client_task
+        run_settings = replace(settings, scenario=scenario, speed=float(speed), seed=int(seed),
+                               sim_url=url)
+        RUN_ID = f"{scenario}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
+        dlog.close()
+        dlog = DecisionLog(settings.db_path, RUN_ID)
+        core = Core(run_settings, RUN_ID, _send, dlog)
+        hub.attach(core)
+        client = _make_client()
+        client_task = asyncio.create_task(client.run())
+        info = run_info()
+        hub.push_message({"type": "new_run", "run": info})
+        log.info("new run %s from the console", RUN_ID)
+        return info
+
+
+def run_info() -> dict:
+    return {"run_id": RUN_ID, "scenario": run_settings.scenario, "speed": run_settings.speed,
+            "seed": run_settings.seed, "complete": core.complete, "connected": core.connected,
+            "can_start": runner.mode is not None, "start_mode": runner.mode,
+            "scenarios": list(SCENARIOS)}
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI):
+    global client, client_task
+    client = _make_client()
+    client_task = asyncio.create_task(client.run())
+    tasks = [asyncio.create_task(hub.run(settings.push_hz)), asyncio.create_task(_timers())]
     log.info("run %s: allocator up, console on :%s", RUN_ID, settings.http_port)
     yield
-    for t in tasks:
+    for t in tasks + [client_task]:
         t.cancel()
+    await runner.stop()
     dlog.close()
 
 
@@ -121,6 +166,51 @@ def get_decisions(job_id: str):
 async def post_override(body: dict):
     status, payload = core.apply_override(body)
     return JSONResponse(payload, status_code=status)
+
+
+@app.get("/bay/{block}/{bay}")
+def get_bay(block: str, bay: int):
+    """Every stack in one bay: boxes bottom to top, when each leaves, what is on its way."""
+    if block not in ("A", "B", "C") or not 1 <= bay <= 40:
+        return JSONResponse({"reason": "no such bay"}, status_code=404)
+    return bay_detail(core, block, bay)
+
+
+@app.get("/preview/pin")
+def get_pin_preview(job_id: str, crane_id: str):
+    """Dry run of PIN_JOB for the console's drag preview. Changes nothing."""
+    return preview_pin(core, job_id, crane_id)
+
+
+@app.get("/report")
+def get_report():
+    return report(core, core.baseline())
+
+
+@app.get("/runs")
+def get_run():
+    return run_info()
+
+
+@app.post("/runs")
+async def post_run(body: dict):
+    """Start a new simulator run: {"scenario": "peak", "speed": 60, "seed": 42}."""
+    scenario = body.get("scenario", "steady")
+    try:
+        speed = float(body.get("speed", 60))
+        seed = int(body.get("seed", 42))
+    except (TypeError, ValueError):
+        return JSONResponse({"reason": "speed and seed must be numbers"}, status_code=422)
+    if scenario not in SCENARIOS:
+        return JSONResponse({"reason": f"scenario must be one of {', '.join(SCENARIOS)}"}, status_code=422)
+    if not 1 <= speed <= 600:
+        return JSONResponse({"reason": "speed must be between 1 and 600"}, status_code=422)
+    if run_lock.locked():
+        return JSONResponse({"reason": "a run is already starting"}, status_code=409)
+    try:
+        return await new_run(scenario, speed, seed)
+    except RuntimeError as e:
+        return JSONResponse({"reason": str(e)}, status_code=503)
 
 
 @app.get("/health")

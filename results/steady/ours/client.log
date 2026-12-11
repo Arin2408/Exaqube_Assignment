@@ -1,12 +1,8 @@
-INFO:     Started server process [99416]
+INFO:     Started server process [59743]
 INFO:     Waiting for application startup.
-2026-12-11 16:52:09,243 INFO main: run steady-20261211-165209-9664: allocator up, console on :8071
+2026-12-11 18:42:28,119 INFO main: run steady-20261211-184228-7397: allocator up, console on :8071
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8071 (Press CTRL+C to quit)
-2026-12-11 16:52:09,260 INFO sim_client: connected: ws://localhost:7071/stream
-2026-12-11 17:00:09,356 INFO main: RUN_COMPLETE cost=170.0 -> results/steady/ours/steady_ours_1796988609.json
-2026-12-11 17:00:12,336 INFO sim_client: simulator client finished
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [99416]
+2026-12-11 18:42:28,153 INFO sim_client: connected: ws://localhost:7071/stream
+2026-12-11 18:50:28,190 INFO main: RUN_COMPLETE cost=170.0 -> results/steady/ours/steady_ours_1796995228.json
+2026-12-11 18:50:31,182 INFO sim_client: simulator client finished

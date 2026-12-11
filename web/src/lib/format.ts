@@ -74,3 +74,30 @@ export function plainReasons(text: string | null | undefined): string[] {
     .filter(Boolean)
     .map((r) => r.charAt(0).toUpperCase() + r.slice(1));
 }
+
+/** Why an option won, as a short phrase (keys are the allocator's score terms). */
+export const REASON_SHORT: Record<string, string> = {
+  lateness: "least lateness overall",
+  eta: "finishes soonest",
+  reloc: "fewest box shuffles",
+  placement: "best stack for the box",
+  travel: "shortest drive",
+  reach: "leaves room for the other crane",
+  balance: "least busy crane",
+  hint: "the suggested block",
+  reorder: "no queue reshuffle needed",
+  only: "only crane that could do it",
+};
+
+export const reasonShort = (r: string | null | undefined) => (r && REASON_SHORT[r]) || "best overall score";
+
+/** "3h20" until a sim time, or "now" */
+export function untilText(t: number | null | undefined, now: number): string {
+  if (t == null) return "no departure planned";
+  const s = t - now;
+  if (s <= 0) return "leaving now";
+  if (s >= 48 * 3600) return `leaves in ${Math.round(s / 86400)} days`;
+  return `leaves in ${countdown(s)}`;
+}
+
+export const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");

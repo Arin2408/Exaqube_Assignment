@@ -20,9 +20,13 @@ log = logging.getLogger("live")
 
 class LiveHub:
     def __init__(self, core) -> None:
-        self.core = core
         self.clients: dict[WebSocket, asyncio.Queue] = {}
         self.last_eta_refresh = 0.0
+        self.attach(core)
+
+    def attach(self, core) -> None:
+        """Follow a new Core (a new run started from the console)."""
+        self.core = core
         core.listeners.append(self.push_message)
 
     def push_message(self, msg: dict) -> None:
@@ -50,7 +54,8 @@ class LiveHub:
         elif d.cranes:
             eta_jobs = refresh_etas(s, [s.cranes[c] for c in d.cranes if c in s.cranes])
         landed = core.overrides.landed()
-        if not (d.any() or eta_jobs or landed):
+        activity = core.insights.drain()
+        if not (d.any() or eta_jobs or landed or activity):
             return None
         jobs = (d.jobs | eta_jobs) - d.removed_jobs
         for cid in d.cranes:  # queue changes move positions of every job on that crane
@@ -75,6 +80,10 @@ class LiveHub:
             frame["overrides"] = core.overrides.list()
         if landed:
             frame["plan_diff"] = landed
+        if activity:
+            frame["activity"] = activity
+            frame["kpis"] = core.kpi_snapshot()
+            frame["history"] = core.insights.history[-1:] if core.insights.history else []
         s.dirty.__init__()
         return frame
 

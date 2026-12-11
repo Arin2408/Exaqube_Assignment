@@ -15,24 +15,24 @@
   "avg_truck_turn_min": 2.5,
   "trucks_within_sla_pct": 100.0,
   "crane_utilisation_pct": {
-    "RTG-A1": 11.3,
-    "RTG-A2": 31.9,
-    "RTG-B1": 23.0,
-    "RTG-B2": 27.3,
+    "RTG-A1": 15.6,
+    "RTG-A2": 28.8,
+    "RTG-B1": 23.1,
+    "RTG-B2": 26.3,
     "RTG-C1": 18.8,
     "RTG-C2": 21.6
   },
   "crane_travel_bays": {
-    "RTG-A1": 59.0,
-    "RTG-A2": 233.0,
-    "RTG-B1": 128.0,
-    "RTG-B2": 184.0,
+    "RTG-A1": 117.0,
+    "RTG-A2": 183.0,
+    "RTG-B1": 130.0,
+    "RTG-B2": 180.0,
     "RTG-C1": 114.0,
     "RTG-C2": 155.0
   },
   "decision_latency_ms": {
-    "p50": 5.9,
-    "p99": 22.1,
+    "p50": 8.3,
+    "p99": 109.7,
     "samples": 300
   }
 }

@@ -3,9 +3,9 @@ connected: ws://localhost:7074/stream
   "scenario": "steady",
   "seed": 42,
   "sim_seconds": 32400,
-  "cost": 1355.6,
+  "cost": 1355.5,
   "components": {
-    "truck_minutes_late": 1105.6,
+    "truck_minutes_late": 1105.5,
     "vessel_minutes_late": 0.0,
     "relocations": 125,
     "rejected_commands": 0
@@ -32,8 +32,8 @@ connected: ws://localhost:7074/stream
     "RTG-C2": 517.0
   },
   "decision_latency_ms": {
-    "p50": 1.7,
-    "p99": 482.6,
+    "p50": 2.1,
+    "p99": 484.7,
     "samples": 300
   }
 }

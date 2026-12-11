@@ -6,6 +6,7 @@ import { explain, pinJob, prioritise } from "../lib/actions";
 import { Icon } from "../lib/icons";
 import type { CraneView, RelocItem } from "../types/protocol";
 import { craneColor } from "../yard/draw";
+import { PreviewBox } from "./PinPreview";
 
 export type CraneStatus = "down" | "transfer" | "hold" | "moving" | "working" | "idle";
 
@@ -43,7 +44,9 @@ export const JobCard = memo(function JobCard({ id }: { id: string }) {
       onDragStart={(e) => {
         e.dataTransfer.setData("text/job-id", id);
         e.dataTransfer.effectAllowed = "move";
+        useStore.getState().setUi({ dragJob: id });
       }}
+      onDragEnd={() => useStore.getState().setUi({ dragJob: null })}
       onClick={() => explain(id)}
       title={`Click: why this crane? · Drag onto a crane: make it do this job\nContainer ${j.container}${j.eta ? ` · expected done in ${countdown(j.eta - now)}` : ""}`}
     >
@@ -108,14 +111,15 @@ function Workload({ c }: { c: CraneView }) {
 const CraneCard = memo(function CraneCard({ id }: { id: string }) {
   const c = useStore((s) => s.cranes[id]);
   const dropError = useStore((s) => (s.dropError?.crane === id ? s.dropError.text : null));
+  const dragJob = useStore((s) => s.dragJob);
   const [over, setOver] = useState(false);
   if (!c) return null;
   const down = c.status === "DOWN";
   return (
     <div
       className={`crane-card ${down ? "down" : ""} ${c.held ? "held" : ""} ${over ? "drop-over" : ""}`}
-      onDragOver={(e) => { if (!down) { e.preventDefault(); setOver(true); } }}
-      onDragLeave={() => setOver(false)}
+      onDragOver={(e) => { if (!down) e.preventDefault(); if (!over) setOver(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
       onDrop={(e) => {
         setOver(false);
         const jid = e.dataTransfer.getData("text/job-id");
@@ -132,6 +136,7 @@ const CraneCard = memo(function CraneCard({ id }: { id: string }) {
           ? <>Block {c.block} · stuck at bay {Math.round(c.bay)} · blocks the rail until repaired</>
           : <>Block {c.block} · at bay {Math.round(c.bay)} · can reach bays {c.allowed[0]}–{c.allowed[1]}</>}
       </div>
+      {over && dragJob && <PreviewBox jobId={dragJob} craneId={id} />}
       {!down && <Workload c={c} />}
       {dropError && <div className="inline-error">Not possible: {dropError}</div>}
       <div className="queue">
@@ -180,11 +185,7 @@ export function CraneQueues() {
   };
   const tabs: [Filter, string][] = [["all", "All"], ["working", "Working"], ["idle", "Idle"], ["hold", "Paused"], ["down", "Broken"]];
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>Crane work queues</h2>
-        <span className="sub">top job is done first</span>
-      </div>
+    <>
       <div className="tabs">
         {tabs.map(([f, label]) => {
           const n = list.filter(match[f]).length;
@@ -200,6 +201,6 @@ export function CraneQueues() {
         {list.filter(match[filter]).map((c) => <CraneCard key={c.id} id={c.id} />)}
         {list.filter(match[filter]).length === 0 && <div className="empty" style={{ paddingLeft: 4 }}>No cranes in this group.</div>}
       </div>
-    </section>
+    </>
   );
 }

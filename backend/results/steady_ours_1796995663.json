@@ -1,0 +1,61 @@
+{
+  "results": {
+    "scenario": "steady",
+    "seed": 42,
+    "sim_seconds": 28800,
+    "cost": 304.6,
+    "components": {
+      "truck_minutes_late": 134.6,
+      "vessel_minutes_late": 0.0,
+      "relocations": 85,
+      "rejected_commands": 0
+    },
+    "jobs_total": 300,
+    "jobs_done": 300,
+    "jobs_skipped": 0,
+    "avg_truck_turn_min": 3.3,
+    "trucks_within_sla_pct": 98.7,
+    "crane_utilisation_pct": {
+      "RTG-A1": 17.6,
+      "RTG-A2": 24.6,
+      "RTG-B1": 23.8,
+      "RTG-B2": 27.3,
+      "RTG-C1": 20.4,
+      "RTG-C2": 21.3
+    },
+    "crane_travel_bays": {
+      "RTG-A1": 155.0,
+      "RTG-A2": 179.0,
+      "RTG-B1": 136.0,
+      "RTG-B2": 184.0,
+      "RTG-C1": 115.0,
+      "RTG-C2": 153.0
+    },
+    "decision_latency_ms": {
+      "p50": 7.7,
+      "p99": 51583.9,
+      "samples": 300
+    }
+  },
+  "allocator": {
+    "run_id": "steady-20261211-184943-1ce0",
+    "our_latency_ms": {
+      "p50": 3.34,
+      "p95": 15.18,
+      "p99": 51577.55,
+      "max": 84474.2,
+      "samples": 300
+    },
+    "replan_ms_max": null,
+    "ops": {
+      "reconnects": 0,
+      "anomalies": 0,
+      "blocked_jobs": 0,
+      "duplicates_dropped": 333,
+      "reordered": 5323,
+      "early_plans": 40,
+      "commands_accepted": 307,
+      "commands_unanswered": 0
+    }
+  }
+}

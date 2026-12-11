@@ -1,0 +1,38 @@
+{
+  "scenario": "peak",
+  "seed": 42,
+  "sim_seconds": 14400,
+  "cost": 237.9,
+  "components": {
+    "truck_minutes_late": 0.9,
+    "vessel_minutes_late": 0.2,
+    "relocations": 118,
+    "rejected_commands": 0
+  },
+  "jobs_total": 450,
+  "jobs_done": 450,
+  "jobs_skipped": 0,
+  "avg_truck_turn_min": 10.0,
+  "trucks_within_sla_pct": 99.5,
+  "crane_utilisation_pct": {
+    "RTG-A1": 70.0,
+    "RTG-A2": 72.5,
+    "RTG-B1": 66.8,
+    "RTG-B2": 68.0,
+    "RTG-C1": 62.6,
+    "RTG-C2": 70.2
+  },
+  "crane_travel_bays": {
+    "RTG-A1": 242.0,
+    "RTG-A2": 315.0,
+    "RTG-B1": 309.0,
+    "RTG-B2": 271.0,
+    "RTG-C1": 247.0,
+    "RTG-C2": 298.0
+  },
+  "decision_latency_ms": {
+    "p50": 9.9,
+    "p99": 51.0,
+    "samples": 450
+  }
+}

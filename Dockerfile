@@ -10,7 +10,11 @@ RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
 COPY backend/pyproject.toml .
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]" websockets orjson
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]" "websockets>=13,<18" orjson
+# the simulator's own package, copied unchanged from the official image, so the console's
+# "New run" button can start a fresh simulator without Docker access (app/sim_runner.py)
+COPY --from=ghcr.io/exaqube/yard-sim:1.0 /app/yard_sim /sim/yard_sim
+ENV SIM_HOME=/sim
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
 ENV STATIC_DIR=/app/static DB_PATH=/data/decisions.sqlite RESULTS_DIR=/app/results PYTHONUNBUFFERED=1

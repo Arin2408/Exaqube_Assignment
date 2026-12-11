@@ -35,8 +35,13 @@ export function startLive() {
       case "resync":
         resync();
         break;
+      case "new_run":
+        st.resetForNewRun();
+        resync();
+        st.toast({ kind: "ok", title: "New run started", lines: [`Scenario ${msg.run?.scenario}, seed ${msg.run?.seed}, ${msg.run?.speed}× speed`] });
+        break;
       case "run_complete":
-        st.toast({ kind: "ok", title: "Run complete", lines: [`Final cost ${msg.results?.cost}`] });
+        st.toast({ kind: "ok", title: "Run finished", lines: [`Final score ${msg.results?.cost}. Open the run report from the green bar.`] });
         break;
     }
   };

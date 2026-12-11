@@ -86,11 +86,13 @@ class Allocator:
         t0 = time.perf_counter_ns()
         options, excluded, inputs = self._options(job)
         chosen = None
+        failed: set[int] = set()
         for opt in options:
             v = self._validate(job, opt)
             if v is None:
                 chosen = opt
                 break
+            failed.add(id(opt))
             excluded.append({"option": opt.label(), "reason": str(v)})
         self.decision_seq += 1
         did = self.decision_seq
@@ -110,12 +112,29 @@ class Allocator:
         self.log_decision({
             "decision_id": did, "trigger_type": trigger, "trigger_seq": self.trigger_seq,
             "job_id": job.id, "sim_time": self.state.now, "inputs": inputs,
-            "candidates": [o.view() for o in options[:3]],
+            "candidates": [o.view() for o in self._per_crane(options, chosen, failed)],
             "excluded": excluded[:20],
             "chosen": chosen.view() if chosen else {"blocked": job.blocked_reason},
             "latency_us": latency_us,
         })
         return chosen is not None
+
+    @staticmethod
+    def _per_crane(options: list, chosen, failed: set, n: int = 3) -> list:
+        """For the log and the console: the best safe option of each crane (the chosen one
+        for its crane), cheapest first. "Why this crane and not that one" is the question an
+        operator asks; three slots on the same crane don't answer it."""
+        out, seen = [], set()
+        for o in options:
+            if id(o) in failed or o.crane_id in seen:
+                continue
+            if chosen is not None and o.crane_id == chosen.crane_id:
+                o = chosen
+            seen.add(o.crane_id)
+            out.append(o)
+            if len(out) == n:
+                break
+        return out
 
     def retry_blocked(self, trigger: str = "RETRY") -> int:
         """Try every unassigned job again, most urgent first."""
@@ -500,9 +519,11 @@ class Allocator:
             if not ok:
                 break  # nearest first: stop at the first job that cannot go
             best_k = k
-        if best_k:
+        # only hand over what the allocator would then really give the neighbour; otherwise
+        # the job comes straight back on replan (a ping-pong that only churns commands)
+        moved = self._would_go_to(busy, near[:best_k], idle.id) if best_k else []
+        if moved:
             self.decision_seq += 1
-            moved = [t.job_id for t in near[:best_k]]
             self.log_decision({"decision_id": self.decision_seq, "trigger_type": "REBALANCE",
                                "trigger_seq": self.trigger_seq, "job_id": None, "sim_time": s.now,
                                "inputs": {"busy": busy.id, "idle": idle.id,
@@ -512,8 +533,28 @@ class Allocator:
                                "latency_us": 0})
             for jid in moved:
                 self.tracker.send({"type": "UNASSIGN", "job_id": jid}, self.decision_seq)
-            return best_k
+            return len(moved)
         return 0
+
+    def _would_go_to(self, busy: Crane, tasks: list, target: str) -> list[str]:
+        """Of these tasks, the jobs whose best option would be `target` once they are all off
+        `busy`. Looks only: the queue is restored before returning."""
+        s = self.state
+        saved = list(busy.queue)
+        gone = set(map(id, tasks))
+        busy.queue[:] = [t for t in saved if id(t) not in gone]
+        try:
+            out = []
+            for t in tasks:
+                job = s.jobs.get(t.job_id)
+                if job is None:
+                    continue
+                options, _, _ = self._options(job)
+                if options and options[0].crane_id == target:
+                    out.append(job.id)
+            return out
+        finally:
+            busy.queue[:] = saved
 
     # ================================================================ unblock
     def unblock_by_parking(self) -> int:

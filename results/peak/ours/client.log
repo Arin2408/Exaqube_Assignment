@@ -1,12 +1,8 @@
-INFO:     Started server process [99420]
+INFO:     Started server process [59734]
 INFO:     Waiting for application startup.
-2026-12-11 16:52:09,243 INFO main: run peak-20261211-165209-865e: allocator up, console on :8072
+2026-12-11 18:42:28,114 INFO main: run peak-20261211-184228-ca87: allocator up, console on :8072
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8072 (Press CTRL+C to quit)
-2026-12-11 16:52:09,262 INFO sim_client: connected: ws://localhost:7072/stream
-2026-12-11 16:56:09,327 INFO main: RUN_COMPLETE cost=240.0 -> results/peak/ours/peak_ours_1796988369.json
-2026-12-11 16:56:12,325 INFO sim_client: simulator client finished
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [99420]
+2026-12-11 18:42:28,153 INFO sim_client: connected: ws://localhost:7072/stream
+2026-12-11 18:46:28,480 INFO main: RUN_COMPLETE cost=237.9 -> results/peak/ours/peak_ours_1796994988.json
+2026-12-11 18:46:31,194 INFO sim_client: simulator client finished

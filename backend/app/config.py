@@ -16,6 +16,7 @@ def _env(name: str, default):
 class Settings:
     sim_url: str = field(default_factory=lambda: _env("SIM_URL", "ws://localhost:7070/stream"))
     scenario: str = field(default_factory=lambda: _env("SCENARIO", "steady"))
+    seed: int = field(default_factory=lambda: _env("SEED", 42))  # only to find the matching baseline
     db_path: str = field(default_factory=lambda: _env("DB_PATH", "data/decisions.sqlite"))
     results_dir: str = field(default_factory=lambda: _env("RESULTS_DIR", "results"))
     static_dir: str = field(default_factory=lambda: _env("STATIC_DIR", "static"))

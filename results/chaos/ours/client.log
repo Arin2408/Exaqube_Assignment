@@ -1,18 +1,14 @@
-INFO:     Started server process [99412]
+INFO:     Started server process [59746]
 INFO:     Waiting for application startup.
-2026-12-11 16:52:09,243 INFO main: run chaos-20261211-165209-3c31: allocator up, console on :8073
+2026-12-11 18:42:28,172 INFO main: run chaos-20261211-184228-8b96: allocator up, console on :8073
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8073 (Press CTRL+C to quit)
-2026-12-11 16:52:09,260 INFO sim_client: connected: ws://localhost:7073/stream
-2026-12-11 16:53:23,684 WARNING core: CRANE_DOWN RTG-A2 at A-24: 0 jobs replanned in 0.0 ms
-2026-12-11 16:54:09,271 WARNING sim_client: simulator connection: received 1012 (service restart) simulated network drop; then sent 1012 (service restart) simulated network drop
-2026-12-11 16:54:09,385 INFO sim_client: connected: ws://localhost:7073/stream?resume_from=8332
-2026-12-11 16:54:10,017 INFO core: settled after reconnect: replanning 0 job(s)
-2026-12-11 16:54:52,366 WARNING core: CRANE_DOWN RTG-A1 at A-4: 0 jobs replanned in 0.0 ms
-2026-12-11 16:56:26,881 WARNING core: CRANE_DOWN RTG-A2 at A-20: 1 jobs replanned in 0.4 ms
-2026-12-11 16:58:09,348 INFO main: RUN_COMPLETE cost=260.2 -> results/chaos/ours/chaos_ours_1796988489.json
-2026-12-11 16:58:12,114 INFO sim_client: simulator client finished
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [99412]
+2026-12-11 18:42:28,187 INFO sim_client: connected: ws://localhost:7073/stream
+2026-12-11 18:43:42,613 WARNING core: CRANE_DOWN RTG-A2 at A-24: 0 jobs replanned in 0.0 ms
+2026-12-11 18:44:28,195 WARNING sim_client: simulator connection: received 1012 (service restart) simulated network drop; then sent 1012 (service restart) simulated network drop
+2026-12-11 18:44:28,319 INFO sim_client: connected: ws://localhost:7073/stream?resume_from=8335
+2026-12-11 18:44:28,934 INFO core: settled after reconnect: replanning 0 job(s)
+2026-12-11 18:45:11,365 WARNING core: CRANE_DOWN RTG-A1 at A-4: 0 jobs replanned in 0.0 ms
+2026-12-11 18:46:46,059 WARNING core: CRANE_DOWN RTG-A2 at A-20: 1 jobs replanned in 0.3 ms
+2026-12-11 18:48:28,342 INFO main: RUN_COMPLETE cost=260.8 -> results/chaos/ours/chaos_ours_1796995108.json
+2026-12-11 18:48:30,996 INFO sim_client: simulator client finished

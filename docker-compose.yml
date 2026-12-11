@@ -12,6 +12,7 @@ services:
     environment:
       SIM_URL: ws://sim:7070/stream
       SCENARIO: ${SCENARIO:-steady}
+      SEED: ${SEED:-42}
       SPEED: ${SPEED:-60}
       PUSH_HZ: "20"
     volumes: ["./data:/data", "./results:/app/results"]

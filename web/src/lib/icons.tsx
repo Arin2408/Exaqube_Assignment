@@ -20,6 +20,8 @@ const PATHS: Record<string, string> = {
   score: "M4 20V10 M10 20V4 M16 20v-7 M22 20H2",
   wait: "M6 3h12 M6 21h12 M7 3c0 5 10 6 10 9s-10 4-10 9 M17 3c0 5-10 6-10 9s10 4 10 9",
   block: "M4 4h16v16H4z M4 4l16 16",
+  play: "M7 4.5v15l12-7.5z",
+  list: "M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
 };
 

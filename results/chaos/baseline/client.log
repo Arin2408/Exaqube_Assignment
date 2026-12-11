@@ -1,46 +1,45 @@
 connected: ws://localhost:7076/stream
-connection lost (received 1012 (service restart) simulated network drop; then sent 1012 (service restart) simulated network drop); resuming from seq 9585
-connected: ws://localhost:7076/stream?resume_from=9585
-rejected b522: CRANE_DOWN
-rejected b523: CRANE_DOWN
-rejected b524: CRANE_DOWN
-rejected b610: SLOT_INVALID
-rejected b938: UNKNOWN_JOB
+connection lost (received 1012 (service restart) simulated network drop; then sent 1012 (service restart) simulated network drop); resuming from seq 9596
+connected: ws://localhost:7076/stream?resume_from=9596
+rejected b527: CRANE_DOWN
+rejected b528: CRANE_DOWN
+rejected b529: CRANE_DOWN
+rejected b884: UNKNOWN_JOB
 {
   "scenario": "chaos",
   "seed": 42,
-  "sim_seconds": 25200,
-  "cost": 884.0,
+  "sim_seconds": 21600,
+  "cost": 745.1,
   "components": {
-    "truck_minutes_late": 214.1,
-    "vessel_minutes_late": 20.8,
-    "relocations": 158,
-    "rejected_commands": 5
+    "truck_minutes_late": 138.7,
+    "vessel_minutes_late": 19.7,
+    "relocations": 154,
+    "rejected_commands": 4
   },
   "jobs_total": 348,
-  "jobs_done": 347,
+  "jobs_done": 348,
   "jobs_skipped": 0,
-  "avg_truck_turn_min": 7.1,
-  "trucks_within_sla_pct": 95.2,
+  "avg_truck_turn_min": 6.4,
+  "trucks_within_sla_pct": 95.6,
   "crane_utilisation_pct": {
-    "RTG-A1": 37.2,
-    "RTG-A2": 35.1,
-    "RTG-B1": 41.7,
-    "RTG-B2": 35.4,
-    "RTG-C1": 43.8,
-    "RTG-C2": 39.3
+    "RTG-A1": 43.0,
+    "RTG-A2": 41.5,
+    "RTG-B1": 44.6,
+    "RTG-B2": 43.9,
+    "RTG-C1": 45.1,
+    "RTG-C2": 43.3
   },
   "crane_travel_bays": {
     "RTG-A1": 144.0,
-    "RTG-A2": 410.0,
-    "RTG-B1": 397.0,
-    "RTG-B2": 588.0,
-    "RTG-C1": 213.0,
-    "RTG-C2": 520.0
+    "RTG-A2": 414.0,
+    "RTG-B1": 249.0,
+    "RTG-B2": 648.0,
+    "RTG-C1": 209.0,
+    "RTG-C2": 518.0
   },
   "decision_latency_ms": {
-    "p50": 144.5,
-    "p99": 35523.9,
+    "p50": 138.4,
+    "p99": 35522.5,
     "samples": 350
   }
 }

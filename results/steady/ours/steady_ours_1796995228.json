@@ -16,15 +16,15 @@
     "avg_truck_turn_min": 2.5,
     "trucks_within_sla_pct": 100.0,
     "crane_utilisation_pct": {
-      "RTG-A1": 11.3,
-      "RTG-A2": 31.9,
+      "RTG-A1": 11.0,
+      "RTG-A2": 32.2,
       "RTG-B1": 23.0,
       "RTG-B2": 27.3,
       "RTG-C1": 18.8,
       "RTG-C2": 21.6
     },
     "crane_travel_bays": {
-      "RTG-A1": 59.0,
+      "RTG-A1": 57.0,
       "RTG-A2": 233.0,
       "RTG-B1": 128.0,
       "RTG-B2": 184.0,
@@ -32,18 +32,18 @@
       "RTG-C2": 155.0
     },
     "decision_latency_ms": {
-      "p50": 5.9,
-      "p99": 22.1,
+      "p50": 6.2,
+      "p99": 29.4,
       "samples": 300
     }
   },
   "allocator": {
-    "run_id": "steady-20261211-165209-9664",
+    "run_id": "steady-20261211-184228-7397",
     "our_latency_ms": {
-      "p50": 1.56,
-      "p95": 15.71,
-      "p99": 18.3,
-      "max": 18.91,
+      "p50": 2.01,
+      "p95": 14.46,
+      "p99": 15.73,
+      "max": 16.26,
       "samples": 300
     },
     "replan_ms_max": null,
@@ -52,9 +52,9 @@
       "anomalies": 0,
       "blocked_jobs": 0,
       "duplicates_dropped": 333,
-      "reordered": 5322,
-      "early_plans": 44,
-      "commands_accepted": 344,
+      "reordered": 5300,
+      "early_plans": 42,
+      "commands_accepted": 302,
       "commands_unanswered": 0
     }
   }

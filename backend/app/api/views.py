@@ -81,6 +81,7 @@ def full_state(core) -> dict:
         blocks[b] = {"closed": [list(iv) for iv in s.closed_in(b)],
                      "heights": s.yard.heights(b), "reserved": s.yard.reserved_counts(b)}
     return {"version": s.version, "sim_time": s.now, "speed": core.settings.speed,
+            "run_id": core.run_id, "seed": core.settings.seed,
             "last_seq": core.seq.last_applied, "scenario": core.settings.scenario,
             "config": {"bays": BAYS, "rows": ROWS, "blocks": list(BLOCKS)},
             "blocks": blocks,
@@ -88,4 +89,7 @@ def full_state(core) -> dict:
             "jobs": [job_view(s, j) for j in s.jobs.values() if j.open],
             "overrides": core.overrides.list(),
             "kpis": core.kpi_snapshot(),
-            "alerts": core.alerts[-20:]}
+            "alerts": core.alerts[-20:],
+            "activity": core.insights.recent(),
+            "history": core.insights.history,
+            "baseline": core.baseline()}

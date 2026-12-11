@@ -35,7 +35,10 @@ weighted lateness plus travel). A **rebalance pass** breaks the "range squeeze":
 whose committed range covers a bay is the only crane allowed to work there. So a busy crane
 keeps attracting work while its neighbour idles. When one crane has 5 min more queued work
 than its neighbour, it UNASSIGNs up to 3 of its jobs nearest the neighbour, as long as each
-one becomes reachable. Those jobs are then replanned.
+one becomes reachable *and* the allocator, asked as if they were already gone, would then give
+them to the neighbour. (Without that second check, found through the console's activity feed,
+a job could be handed over and straight back every 30 s; with it, peak cost over 13 seeds fell
+by about 10%.) Those jobs are then replanned.
 
 **Dig-ahead.** For a pickup with boxes above it, we RELOCATE the blockers ourselves when the
 bay lacks dig space (otherwise the simulator would fail the job) or when the simulator's
@@ -116,26 +119,40 @@ that carries job changes. That is fine at a few hundred open jobs.
 3. TRANSFER for blocks that stay overloaded for a long time (not for breakdowns; see above).
 4. A replay scrubber in the console. The log and `app/replay.py` already rebuild state.
 
+## Console insights
+
+The console explains itself from the allocator's own data (`app/insights.py`, read-only):
+a plain-English **activity feed** built from decisions and simulator events; a **score
+breakdown** with the score over time against the baseline's final result (read from
+`results/<scenario>/baseline/`, same seed only); **hover details** for stacks (each box, when
+it leaves, and which ones will need a shuffle), cranes and the claimed rail; a **drag preview**
+that dry-runs PIN_JOB (same checks, the allocator's own scoring, then the model is restored
+inside one synchronous call, so nothing can observe it) and says what would happen before you
+drop; and an end-of-run **report** (printable). Decisions now log the best option *per crane*,
+so "why this crane and not that one" is always answerable.
+
 ## Results (speed 60, seed 42, real simulator image)
 
 | scenario | client | cost | truck min late | vessel min late | relocations | rejected | trucks in SLA | jobs done | p50 / p99 latency (ms) |
 |---|---|---|---|---|---|---|---|---|---|
-| steady | **ours** | **170** | 0 | 0 | 85 | **0** | 100% | 300/300 | 5.9 / 22.1 |
-| steady | baseline | 1,356 | 1,106 | 0 | 125 | 0 | 96.7% | 292/300 | 1.7 / 483 |
-| peak | **ours** | **240** | 0 | 0 | 120 | **0** | 100% | 450/450 | 9.7 / 55.1 |
-| peak | baseline | 52,049 | 5,078 | 9,339 | 138 | 0 | 64.0% | 402/450 | 71.9 / 466 |
-| chaos | **ours** | **260** | 72 | 0 | 94 | **0** | 97.8% | 349/349 | 6.0 / 24,376 |
-| chaos | baseline | 884 | 214 | 21 | 158 | 5 | 95.2% | 347/348 | 145 / 35,524 |
+| steady | **ours** | **170** | 0 | 0 | 85 | **0** | 100% | 300/300 | 6.2 / 29.4 |
+| steady | baseline | 1,356 | 1,106 | 0 | 125 | 0 | 96.7% | 292/300 | 2.1 / 485 |
+| peak | **ours** | **238** | 0.9 | 0.2 | 118 | **0** | 99.5% | 450/450 | 9.9 / 51.0 |
+| peak | baseline | 48,131 | 4,668 | 8,635 | 145 | 0 | 66.5% | 409/450 | 56.6 / 443 |
+| chaos | **ours** | **261** | 73 | 0 | 94 | **0** | 98.3% | 349/349 | 7.0 / 24,125 |
+| chaos | baseline | 745 | 139 | 20 | 154 | 4 | 95.6% | 348/348 | 138 / 35,523 |
 
 Raw simulator JSON is in `results/<scenario>/<client>/`, the table is in `results/SUMMARY.md`
-(`scripts/run_all.sh` regenerates both). Cost is 7×, 217× and 3.4× lower than the baseline,
+(`scripts/run_all.sh` regenerates both). Cost is 8×, 202× and 2.9× lower than the baseline,
 with no rejections. Our cost is almost all relocations (2 points each). The only lateness is
 in chaos, during the breakdown.
 
 **Chaos p99 latency (24 s) misses the 200 ms target**, for the reason in README "Known
 issues": jobs on the far side of a broken crane have no legal crane until it is repaired, and
 the simulator's clock keeps running for them. Our compute time per decision, from the decision
-log, has a p99 of 18 ms (steady), 42 ms (peak) and 17 ms (chaos). The decision logs of these
-runs replay identically with `python -m app.replay --check`.
+log, has a p99 of 16 ms (steady), 47 ms (peak) and 15 ms (chaos). The decision logs of these
+runs replay identically with `python -m app.replay --check`. The baseline's own score
+varies a little between runs (it reacts to wall-clock timing): an earlier run scored 52,049 on
+peak and 884 on chaos.
 
 Time spent: _(to fill in)_.
